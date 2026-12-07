@@ -140,6 +140,12 @@ common_peg_arena autoparser::build_parser(const generation_params & inputs, cons
         } else if (has_tools && inputs.tool_choice != COMMON_CHAT_TOOL_CHOICE_NONE && jinja_caps.supports_tool_calls) {
             parser = tools.build_parser(ctx);
             pure_content = false;
+        } else if (ctx.extracting_reasoning && content.is_always_wrapped() && !trim_whitespace(content.start).empty() &&
+                   string_ends_with(trim_whitespace(generation_prompt), trim_whitespace(content.start))) {
+            // the generation prompt may already open the content wrapper (e.g. it ends with the assistant tag
+            // when thinking is disabled): then the output starts with the content itself
+            parser = ctx.reasoning_parser + p.optional(p.literal(content.start)) + p.content(p.until(content.end)) +
+                     content.end + p.end();
         } else {
             parser = content.build_parser(ctx);
         }
